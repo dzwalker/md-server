@@ -84,6 +84,9 @@ function classifyEl(el: Element): { cls: UnitKind; html: string; inline: boolean
   const tag = el.tagName.toLowerCase();
   const html = (el as HTMLElement).outerHTML;
   if (tag === 'table') return { cls: 'table', html, inline: false };
+  // 表格外面那层横向滚动容器（render.ts 的 tableScrollPlugin，见 specs/wide-tables/）：
+  // 行号锚点在容器上，所以按「表格」这个独立块归类，整块（含容器）原样当渲染 HTML 用。
+  if (tag === 'div' && el.classList.contains('md-table-wrap')) return { cls: 'table', html, inline: false };
   if (tag === 'pre') {
     return { cls: el.classList.contains('mermaid-src') ? 'mermaid' : 'code', html, inline: false };
   }

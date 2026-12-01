@@ -186,6 +186,13 @@
 .md-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
 .md-content table { border-collapse: collapse; margin: 1em 0; }
 .md-content th, .md-content td { border: 1px solid var(--border); padding: 5px 10px; }
+/* 超宽表格（见 specs/wide-tables/）：外层横向滚动 + 列宽按内容、单列在 32em 处换行。
+   不加这一条时，自动表格布局会在 ~980px 的正文宽度里按各列内容长度分摊——列一多，
+   `#`/`决定性` 这类短列被压到 30~40px（约一个字宽），整表也没有横向滚动条。
+   `min-width: 100%` 让窄表格仍然铺满正文宽度，宽表格才超出并滚动。 */
+.md-content .md-table-wrap { overflow-x: auto; margin: 1em 0; scrollbar-width: thin; }
+.md-content .md-table-wrap > table { margin: 0; width: max-content; min-width: 100%; }
+.md-content .md-cell { max-width: 32em; }
 .md-content img { max-width: 100%; }
 .md-content blockquote {
   background: var(--md-quote, var(--muted));

@@ -255,3 +255,44 @@ describe('围栏代码块的行号锚点', () => {
     expect(html).toMatch(/data-line-start="1" data-line-end="1"/);
   });
 });
+
+// 超宽表格（见 specs/wide-tables/）：markdown-it 直接产出 <table> 时，正文里列一多就被
+// 自动表格布局按内容比例压扁，整表也没有横向滚动。这里守住「表格被包进滚动容器」这个结构，
+// 以及「行号锚点在最外层元素上」这条前端归块的前提（块编辑器 / 滚动复原 / 插入笔记都靠它）。
+describe('超宽表格的滚动容器', () => {
+  const doc = ['正文', '', '| # | 事项 |', '|---|---|', '| A1 | 消防 |', '', '结尾'].join('\n');
+
+  it('表格包进 .md-table-wrap，且容器在最外层', () => {
+    const { html } = renderMarkdown(doc);
+    expect(html).toMatch(/<div class="md-table-wrap"[^>]*><table/);
+    expect(html).toMatch(/<\/table><\/div>/);
+  });
+
+  it('行号锚点复制到容器上（块编辑器按 .md-content > * 归块）', () => {
+    const { html } = renderMarkdown(doc);
+    expect(html).toMatch(/<div class="md-table-wrap" data-line-start="3" data-line-end="5">/);
+  });
+
+  it('单元格内容包一层 .md-cell（max-width 对 td 不生效，必须有块级包裹）', () => {
+    const { html } = renderMarkdown(doc);
+    expect(html).toContain('<th><div class="md-cell">#</div></th>');
+    expect(html).toContain('<td><div class="md-cell">A1</div></td>');
+    expect(html).toContain('<td><div class="md-cell">消防</div></td>');
+  });
+
+  it('单元格里的行内标记照常渲染（链接/强调/术语）', () => {
+    const { html } = renderMarkdown('| a | b |\n|---|---|\n| **粗** | [链](https://example.com) |');
+    expect(html).toContain('<td><div class="md-cell"><strong>粗</strong></div></td>');
+    expect(html).toContain('href="https://example.com"');
+  });
+
+  it('对齐属性留在 td 上，不被包裹层挤掉', () => {
+    const { html } = renderMarkdown('| a | b |\n|:--|--:|\n| 1 | 2 |');
+    expect(html).toMatch(/<td style="text-align:\s*left"><div class="md-cell">1<\/div><\/td>/);
+  });
+
+  it('原始 HTML 表格不受影响（html_block 不经过表格规则）', () => {
+    const { html } = renderMarkdown('<table><tr><td>x</td></tr></table>');
+    expect(html).not.toContain('md-table-wrap');
+  });
+});

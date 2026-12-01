@@ -98,6 +98,7 @@ md.use(wikilinkPlugin);
 md.use(notePlugin);
 md.use(glossaryPlugin);
 md.use(srcLinePlugin);
+md.use(tableScrollPlugin);
 
 /**
  * 围栏代码块的原始行号锚点。
@@ -270,6 +271,43 @@ function srcLinePlugin(md: MarkdownIt) {
       token.attrSet('data-line-end', String(token.map[1]));
     }
   });
+}
+
+/**
+ * 超宽表格的横向滚动容器 + 单元格换行上限（见 specs/wide-tables/）。
+ *
+ * 背景：markdown-it 直接产出 `<table>`，正文列宽只有 ~980px。列数一多，浏览器的自动表格布局
+ * 会按「各列内容长度」的比例摊这 980px——12 列的长文台账里 `#`、`决定性` 这类短列只剩
+ * 30~40px（约一个汉字宽），整表还顶着正文宽度、没有横向滚动条。
+ *
+ * 做法：
+ *   - 表格外面包一层 `.md-table-wrap`（`overflow-x: auto`）：表格按内容变宽、在本层横向滚动，
+ *     纵向滚动与正文共用一个滚动条；
+ *   - 单元格内容再包一层 `.md-cell`（`max-width: 32em`）：`max-width` 对 `td` 在自动表格布局里
+ *     不生效，只有包一层块级元素才顶得住；不包的话长句单元格会变成一行几百上千像素。
+ *
+ * 行号锚点（`data-line-*`）必须留在最外层元素上：前端按 `.md-content > *` 归块
+ * （`web/src/components/doc-editor.tsx` 的 `classifyEl`、`lib/scroll-anchor.ts`、`lib/notes.ts`），
+ * 所以把锚点额外复制一份到容器上；表格自身的锚点保持原样（`closest('[data-line-start]')` 照旧能命中）。
+ */
+function tableScrollPlugin(md: MarkdownIt) {
+  const lineAttrs = (token: any) =>
+    ['data-line-start', 'data-line-end']
+      .map((name) => {
+        const value = token.attrGet(name);
+        return value == null ? '' : ` ${name}="${value}"`;
+      })
+      .join('');
+
+  md.renderer.rules.table_open = (tokens: any[], idx: number, options: any, _env: any, self: any) =>
+    `<div class="md-table-wrap"${lineAttrs(tokens[idx])}>${self.renderToken(tokens, idx, options)}`;
+  md.renderer.rules.table_close = () => '</table></div>';
+
+  for (const [open, close, tag] of [['th_open', 'th_close', 'th'], ['td_open', 'td_close', 'td']] as const) {
+    md.renderer.rules[open] = (tokens: any[], idx: number, options: any, _env: any, self: any) =>
+      `${self.renderToken(tokens, idx, options)}<div class="md-cell">`;
+    md.renderer.rules[close] = () => `</div></${tag}>`;
+  }
 }
 
 /**
