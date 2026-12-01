@@ -33,5 +33,19 @@
     "dirs": ${SET_E_DIRS},
     "embed": ${SET_E_EMBED},
     "exclude": ${SET_E_EXCLUDE}
+  },
+  {
+    "id": "${SET_F_ID}",
+    "name": "${SET_F_NAME}",
+    "dirs": ${SET_F_DIRS},
+    "embed": ${SET_F_EMBED},
+    "exclude": ${SET_F_EXCLUDE}
+  },
+  {
+    "id": "${SET_G_ID}",
+    "name": "${SET_G_NAME}",
+    "dirs": ${SET_G_DIRS},
+    "embed": ${SET_G_EMBED},
+    "exclude": ${SET_G_EXCLUDE}
   }
 ]

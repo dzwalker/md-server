@@ -18,6 +18,7 @@ import { useStore, type OpenDoc } from '@/state/store';
 import { api } from '@/lib/api';
 import { downloadDocByPath } from '@/lib/download';
 import { bindGlossaryTooltip } from '@/lib/glossary';
+import { bindTableZoomButton } from '@/lib/table-zoom-button';
 import type { Backlink, NoteRequest, Outlink, RenderResult } from '@/lib/types';
 import { cn, stripMdExt } from '@/lib/utils';
 import { renderExtras, highlightContent } from '@/lib/markdown-extras';
@@ -66,6 +67,7 @@ import { GraphView } from './graph-view';
 import { DocEditor, type DocEditorHandle, type EditorDraft } from './doc-editor';
 import { EDITOR_MODES, type EditorMode } from './rich-editor-types';
 import { TocPanel } from './toc-panel';
+import { TableZoom, type TableZoomTarget } from './table-zoom';
 import {
   MD_MAX_WIDTH,
   PADDING_X,
@@ -497,6 +499,30 @@ export function DocView({ onOpenSidebar }: { onOpenSidebar?: () => void }) {
     }
     clearScrollTarget();
   }, [activeRender, activeDoc, scrollTarget, clearScrollTarget]);
+
+  // ===== 表格全屏视图（见 specs/table-zoom/）=====
+  // 表格 hover 时在表头右上方浮出「全屏」按钮，点开把这张表盖满右侧阅读区。
+  // 悬浮按钮是 body 上的单例（lib/table-zoom-button.ts），绑在常驻的 `.md-content` 上即可，
+  // 正文被重写/局部替换都不影响它。
+  const [tableZoom, setTableZoom] = useState<TableZoomTarget | null>(null);
+  const openTableZoom = useCallback((wrap: HTMLElement) => {
+    setTableZoom({
+      html: wrap.outerHTML,
+      rows: wrap.querySelectorAll('tbody tr').length,
+      cols: wrap.querySelectorAll('thead th').length,
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    return bindTableZoomButton(el, openTableZoom);
+  }, [openTableZoom]);
+
+  // 切文档 / 进编辑态就收起：放大视图里的 HTML 是打开那一刻的快照，不能跨文档留着。
+  useEffect(() => {
+    setTableZoom(null);
+  }, [activeDoc, editing]);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -1130,6 +1156,19 @@ export function DocView({ onOpenSidebar }: { onOpenSidebar?: () => void }) {
               <TocPanel />
             </div>
           </div>
+        )}
+
+        {/* 表格全屏视图（见 specs/table-zoom/）：盖住这块阅读区，只读、可选中复制。 */}
+        {tableZoom && !editing && (
+          <TableZoom
+            target={tableZoom}
+            area={contentAreaRef.current}
+            title={title}
+            mdTheme={mdTheme}
+            onClose={() => setTableZoom(null)}
+            onClickContent={onContentClick}
+            getGlossary={() => renderRef.current?.glossary}
+          />
         )}
       </div>
 

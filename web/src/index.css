@@ -193,6 +193,96 @@
 .md-content .md-table-wrap { overflow-x: auto; margin: 1em 0; scrollbar-width: thin; }
 .md-content .md-table-wrap > table { margin: 0; width: max-content; min-width: 100%; }
 .md-content .md-cell { max-width: 32em; }
+/* ==== 表格全屏视图（见 specs/table-zoom/）====
+   表格的横向滚动条长在表底 → 66 行的表要滚到表底才抓得到。这里把表格放进一个**定高定宽**的
+   滚动容器单独看：两轴滚动条天然落在容器的下边缘/右边缘（Excel 观感），表头钉顶、首列钉左。 */
+.md-table-fs-btn {
+  position: fixed;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--md-fg, var(--foreground));
+  background: var(--md-bg, var(--background));
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.16);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.md-table-fs-btn:hover {
+  border-color: color-mix(in srgb, var(--md-accent, #0969da) 45%, var(--border));
+  background: color-mix(in srgb, var(--md-accent, #0969da) 12%, var(--md-bg, var(--background)));
+}
+.md-table-fs-btn:focus-visible { outline: 2px solid var(--md-accent, #0969da); outline-offset: 1px; }
+
+.md-table-zoom {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--md-bg, var(--background));
+  color: var(--md-fg, var(--foreground));
+  border-left: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent), 0 18px 48px rgb(0 0 0 / 0.18);
+}
+.md-table-zoom-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.md-table-zoom-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.md-table-zoom-meta { flex: 0 0 auto; color: var(--md-muted, var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.md-table-zoom-hint { flex: 0 0 auto; font-size: 11px; color: var(--md-muted, var(--muted-foreground)); }
+.md-table-zoom-close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.md-table-zoom-close:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.md-table-zoom-close:focus-visible { outline: 2px solid var(--md-accent, #0969da); outline-offset: 1px; }
+/* 唯一滚动盒：两轴滚动条都在它的下/右边缘；滚动链不传给正文 */
+.md-table-zoom-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
+/* 放大后由外层容器接管滚动：里面的 .md-table-wrap 不再自己滚，也不能被 content-visibility 裁掉 */
+.md-table-zoom .md-table-wrap { overflow: visible; contain: none; content-visibility: visible; margin: 0; }
+.md-table-zoom .md-table-wrap > table { width: max-content; min-width: 0; }
+/* 表头钉顶、首列钉左 */
+.md-table-zoom thead th { position: sticky; top: 0; z-index: 3; background: var(--md-bg, var(--background)); }
+.md-table-zoom tbody td:first-child,
+.md-table-zoom thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--md-bg, var(--background)); }
+.md-table-zoom thead th:first-child { z-index: 4; }
+.md-table-zoom tbody tr:hover td { background: color-mix(in srgb, var(--md-fg, var(--foreground)) 5%, var(--md-bg, var(--background))); }
+/* Excel 观感：滚动条常显（macOS 默认会隐藏）、方形滑块、可拖 */
+.md-table-zoom-scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+.md-table-zoom-scroll::-webkit-scrollbar-track { background: color-mix(in srgb, var(--md-fg, var(--foreground)) 7%, transparent); }
+.md-table-zoom-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--md-fg, var(--foreground)) 32%, transparent);
+  border: 3px solid var(--md-bg, var(--background));
+  border-radius: 0;
+}
+.md-table-zoom-scroll::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--md-fg, var(--foreground)) 50%, transparent); }
+.md-table-zoom-scroll::-webkit-scrollbar-corner { background: transparent; }
 .md-content img { max-width: 100%; }
 .md-content blockquote {
   background: var(--md-quote, var(--muted));
